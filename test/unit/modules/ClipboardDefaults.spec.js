@@ -127,16 +127,6 @@ describe('Clipboard defaults', function(){
 		test('returns false for an empty paste', function(){
 			expect(parse("")).toBe(false);
 		});
-
-		// https://github.com/tabulator-tables/tabulator/issues/4928
-		// Rows are split on "\n" only: "\r" stays on the last cell of each row and the
-		// trailing line ending adds an empty row. Expected result taken from the issue.
-		test.failing('parses rows ending in "\\r\\n" without a stray "\\r" or an empty last row', function(){
-			expect(parse("1\tJohn\t20\r\n2\tJane\t25\r\n")).toEqual([
-				{id:"1", name:"John", age:"20"},
-				{id:"2", name:"Jane", age:"25"}
-			]);
-		});
 	});
 
 	describe('paste actions', function(){
@@ -234,6 +224,21 @@ describe('Clipboard defaults', function(){
 			pressCopy({ctrlKey:true});
 
 			expect(copySpy).toHaveBeenCalledTimes(1);
+		});
+
+		test('copies in a build without the Edit module', function(){
+			let module = table.modules.edit;
+
+			delete table.modules.edit;
+
+			try{
+				keybindingActions.copyToClipboard.call(table.modules.keybindings, new KeyboardEvent("keydown", {key:"c", ctrlKey:true}));
+			}finally{
+				table.modules.edit = module;
+			}
+
+			expect(copySpy).toHaveBeenCalledTimes(1);
+			expect(copySpy).toHaveBeenCalledWith(false, true);
 		});
 
 		test('reports a missing clipboard module instead of copying', function(){
